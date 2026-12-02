@@ -42,6 +42,7 @@ Secondary goal: learning exercise in image embeddings, clustering, on-device vis
 
 ## 3. Usage model
 
+0. *(Planned)* Optionally tell the app in a sentence what you want to prune.
 1. Open the app, pick how many recent photos to scan, start the scan. Keep the app open and the phone charging for large scans.
 2. The scan is resumable: stopping or leaving the app loses nothing already analyzed.
 3. Review the list of groups. Each shows a title, thumbnails, a suggested action and the reason.
@@ -86,6 +87,11 @@ Within a group, near-duplicate shots are stacked and the best one is marked; "re
 - **FR-13** Every suggestion carries a reason built from stored fields.
 - **FR-14** A run summary: counts per stage, groups per suggestion, model speed per photo, failures and why.
 - **FR-15** Note drafts are built from stored captions, extracted information and OCR text, and leave the app only through the share sheet.
+
+### Planned: cleanup brief
+- **FR-18 (planned)** On opening, the app can ask for a short text describing what the owner wants to prune ("memes, old tickets, screenshots of chats"). The brief is optional and can be changed at any time.
+- **FR-19 (planned)** The brief steers suggestions, not analysis: it is matched against the captions, topics and extracted text already in the index, so changing it re-reads zero images. Groups and photos that match are marked "matches your brief" and ranked first; in the conservative profile a match raises a suggestion at most to "needs a look" unless the stored verdict already supports discarding.
+- **FR-20 (planned)** The brief never lowers protection: favorites and photos the owner kept stay excluded.
 
 ### Configuration
 - **FR-16** Profiles `conservative` (default), `balanced`, `aggressive` as threshold sets.
@@ -149,3 +155,4 @@ Xcode 27 is required for image input and does not run on Intel Macs. The reposit
 | OD-5 | Direct Notion integration instead of the share sheet | After the share-sheet flow is tried |
 | OD-6 | Long scans in the background | After speed is known |
 | OD-7 | Other model providers / bring-your-own-key | After the Apple-only version is judged |
+| OD-8 | Cleanup brief: match by sentence embedding, by a text-only model call per group, or both | After the first scan shows what captions and topics look like |
