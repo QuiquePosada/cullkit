@@ -300,6 +300,31 @@ final class IndexStore: @unchecked Sendable {
         }
     }
 
+    /// Why photos were skipped, most common reason first: Vision failures and model refusals.
+    func skipReasons(stage2Version: Int, stage3Version: Int) throws -> [(stage: String, reason: String, count: Int)] {
+        try db.read { db in
+            var reasons: [(stage: String, reason: String, count: Int)] = []
+            let queries = [
+                ("Vision", "stage2Error", "stage2Version", stage2Version),
+                ("Model", "stage3Error", "stage3Version", stage3Version),
+            ]
+            for (stage, column, versionColumn, version) in queries {
+                let rows = try Row.fetchAll(db, sql: """
+                    SELECT \(column) AS reason, COUNT(*) AS n FROM photo
+                    WHERE decision IS NULL AND \(column) IS NOT NULL AND \(versionColumn) = ?
+                      AND inheritedFrom IS NULL
+                    GROUP BY \(column) ORDER BY n DESC
+                    """, arguments: [version])
+                for row in rows {
+                    let reason: String = row["reason"]
+                    let count: Int = row["n"]
+                    reasons.append((stage, reason, count))
+                }
+            }
+            return reasons
+        }
+    }
+
     /// Forgets every model verdict so the next scan asks the model again. Decisions are kept.
     func resetVerdicts() throws {
         try db.write { db in

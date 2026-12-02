@@ -198,6 +198,14 @@ final class AppModel {
             lines.append(String(format: "Model speed overall: %.1f s per photo.", seconds))
         }
         lines.append("Model: \(judge.name). Profile: \(profile.title).")
+        let reasons = (try? store.skipReasons(stage2Version: config.stage2Version, stage3Version: judge.version)) ?? []
+        if !reasons.isEmpty {
+            lines.append("")
+            lines.append("Skipped and why:")
+            for item in reasons {
+                lines.append("  \(item.stage), \(item.count) photos: \(item.reason)")
+            }
+        }
         lines.append("")
         lines.append("Groups (\(groups.count)):")
         for action in SuggestedAction.allCases {

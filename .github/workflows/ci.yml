@@ -107,7 +107,7 @@ jobs:
             -destination "id=$UDID" \
             -derivedDataPath build/derived -resultBundlePath build/ui.xcresult \
             -skipMacroValidation -skipPackagePluginValidation 2>&1 | tee uitest.log \
-            | grep -E '(error|warning): |Test Case|REPORT|^(Index|Decisions|Model|Groups|Last scan|  )|TEST|BUILD|^\*\*' || true
+            | grep -E '(error|warning): |Test Case|REPORT|^(Index|Decisions|Model|Groups|Last scan|Skipped|  )|TEST|BUILD|^\*\*' || true
           grep -q 'TEST SUCCEEDED' uitest.log
       - name: Annotate failures
         if: failure()
@@ -115,6 +115,17 @@ jobs:
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/screens || true
+      - name: Print screenshots (temporary, for remote inspection)
+        if: always()
+        run: |
+          cd build/screens || exit 0
+          cat manifest.json || true
+          for f in *.png; do
+            sips -Z 640 -s format jpeg -s formatOptions 40 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "=== IMG $f ==="
+            base64 -b 76 -i "${f%.png}.jpg"
+            echo "=== END IMG ==="
+          done
       - name: Upload screenshots and log
         if: always()
         uses: actions/upload-artifact@v4
