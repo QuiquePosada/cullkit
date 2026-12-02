@@ -28,3 +28,32 @@ jobs:
           grep -E 'error: -\[|XCTAssert.* failed' core-test.log | head -20 | while IFS= read -r line; do
             echo "::error::${line}"
           done
+
+  app-build:
+    name: App build
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project CullKit.xcodeproj -scheme CullKit \
+            -destination 'generic/platform=iOS' -configuration Debug \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E '(error|warning): |BUILD|^\*\*' || true
+          grep -q 'BUILD SUCCEEDED' build.log
+      - name: Annotate failures
+        if: failure()
+        run: scripts/annotate-xcodebuild.sh build.log
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log

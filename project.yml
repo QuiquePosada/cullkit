@@ -1,0 +1,40 @@
+name: CullKit
+options:
+  bundleIdPrefix: app.cullkit
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    from: "7.0.0"
+  CullKitCore:
+    path: Packages/CullKitCore
+targets:
+  CullKit:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+    dependencies:
+      - package: GRDB
+      - package: CullKitCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: CullKit
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSPhotoLibraryUsageDescription: CullKit analyzes your photos on this iPhone to group them and suggest what to clean up. Nothing is deleted without your confirmation.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.cullkit.CullKit
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic

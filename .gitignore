@@ -8,3 +8,4 @@ build/
 *.ipa
 *.xcarchive
 Package.resolved
+App/Info.plist
