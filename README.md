@@ -40,6 +40,16 @@ open CullKit.xcodeproj
 ```
 
 Without one: every push builds on GitHub's hosted Xcode 27 runner (`.github/workflows/ci.yml`).
+The "App build" job attaches `CullKit-unsigned-ipa`, an unsigned Release build that still has
+to be signed before it can be installed on a phone.
+
+## Tests
+
+- `swift test --package-path Packages/CullKitCore` — clustering, grouping and suggestion logic.
+- The `CullKitUITests` target scans the simulator's sample library, opens a group, drafts a note
+  and keeps the photos. It runs with a placeholder judge (`CULLKIT_PLACEHOLDER_JUDGE=1`), so it
+  checks the plumbing, not the model's judgment. The model itself can only be tried on a real
+  iPhone.
 
 ## Tuning
 
