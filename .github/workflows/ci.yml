@@ -116,6 +116,19 @@ jobs:
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/screens || true
+      # Only when the commit message contains [screens]: prints downscaled screenshots into
+      # the log, for inspecting the UI where artifacts cannot be downloaded.
+      - name: Print screenshots
+        if: always() && contains(github.event.head_commit.message, '[screens]')
+        run: |
+          cd build/screens || exit 0
+          cat manifest.json || true
+          for f in *.png; do
+            sips -Z 720 -s format jpeg -s formatOptions 45 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "=== IMG $f ==="
+            base64 -b 76 -i "${f%.png}.jpg"
+            echo "=== END IMG ==="
+          done
       - name: Upload screenshots and log
         if: always()
         uses: actions/upload-artifact@v4

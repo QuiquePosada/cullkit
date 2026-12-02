@@ -23,8 +23,13 @@ struct NoteDraftView: View {
                         "Could not draft the note", systemImage: "exclamationmark.triangle",
                         description: Text(failure))
                 } else {
-                    TextEditor(text: $draft)
-                        .padding(.horizontal)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Share the note first, then choose what happens to the \(photos.count) photos.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        TextEditor(text: $draft)
+                    }
+                    .padding(.horizontal)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -38,41 +43,22 @@ struct NoteDraftView: View {
                     ShareLink(item: draft, subject: Text(title))
                         .disabled(draft.isEmpty)
                 }
-            }
-            .safeAreaInset(edge: .bottom) {
                 if !isDrafting, failure == nil {
-                    finishBar
+                    ToolbarItem(placement: .bottomBar) {
+                        Button("Discard photos", role: .destructive) { finish(discarding: true) }
+                            .disabled(isWorking)
+                    }
+                    ToolbarSpacer(.flexible, placement: .bottomBar)
+                    ToolbarItem(placement: .bottomBar) {
+                        Button("Keep photos") { finish(discarding: false) }
+                            .disabled(isWorking)
+                    }
                 }
             }
             .task {
                 await makeDraft()
             }
         }
-    }
-
-    private var finishBar: some View {
-        VStack(spacing: 8) {
-            Text("Share the note first, then choose what happens to the \(photos.count) photos.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            HStack(spacing: 8) {
-                Button(role: .destructive) {
-                    finish(discarding: true)
-                } label: {
-                    Label("Discard photos", systemImage: "trash").frame(maxWidth: .infinity)
-                }
-                Button {
-                    finish(discarding: false)
-                } label: {
-                    Label("Keep photos", systemImage: "heart").frame(maxWidth: .infinity)
-                }
-            }
-            .buttonStyle(.bordered)
-            .disabled(isWorking)
-        }
-        .padding()
-        .background(.bar)
     }
 
     private func makeDraft() async {

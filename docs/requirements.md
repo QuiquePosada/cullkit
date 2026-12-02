@@ -106,6 +106,7 @@ Within a group, near-duplicate shots are stacked and the best one is marked; "re
 - **NFR-3 Precision over recall** in the conservative profile.
 - **NFR-4 Performance:** `[TBD]` seconds per photo for Stage 3 on iPhone 17 Pro; target scan size per session follows from that.
 - **NFR-5 Portability:** clustering, grouping and suggestion logic live in a package with no Apple-only dependencies and are unit-tested.
+- **NFR-7 Interface:** follows Apple's Liquid Glass design by using standard components (navigation and bottom toolbars, sheets, system button styles) rather than custom bar backgrounds. Photos are the content layer and run edge to edge beneath the controls; custom glass effects are used sparingly.
 - **NFR-6 Model limits:** the on-device context window is 4096 tokens, so each photo gets its own session and note drafts are built in chunks.
 
 ## 7. Architecture

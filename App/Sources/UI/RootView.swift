@@ -14,8 +14,12 @@ struct RootView: View {
                     StatusView()
                 }
                 if model.canReadLibrary {
-                    Section("Scan") {
-                        ScanControls()
+                    if let progress = model.progress {
+                        Section {
+                            ScanProgressRow(progress: progress)
+                        } footer: {
+                            Text("Keep CullKit open while it scans. Stopping loses nothing: the next scan continues where this one ended.")
+                        }
                     }
                     groupSections
                 }
@@ -30,6 +34,22 @@ struct RootView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Summary", systemImage: "list.clipboard") { showingSummary = true }
+                }
+                // The scan controls live in the system bottom bar, which floats over the
+                // list as Liquid Glass; no custom bar background is drawn.
+                if model.canReadLibrary {
+                    ToolbarItem(placement: .bottomBar) {
+                        scopeMenu
+                    }
+                    ToolbarSpacer(.flexible, placement: .bottomBar)
+                    ToolbarItem(placement: .bottomBar) {
+                        if model.isScanning {
+                            Button("Stop", role: .destructive) { model.stopScan() }
+                        } else {
+                            Button("Scan") { model.startScan() }
+                                .buttonStyle(.glassProminent)
+                        }
+                    }
                 }
             }
             .sheet(isPresented: $showingSummary) {
@@ -48,6 +68,24 @@ struct RootView: View {
 
     private var alertBinding: Binding<Bool> {
         Binding(get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })
+    }
+
+    private var scopeMenu: some View {
+        Menu {
+            Picker("Photos to scan", selection: Binding(get: { model.scanLimit }, set: { model.setScanLimit($0) })) {
+                ForEach(AppModel.scanLimits, id: \.self) { limit in
+                    Text(Self.scopeTitle(limit)).tag(limit)
+                }
+            }
+        } label: {
+            Text(Self.scopeTitle(model.scanLimit))
+        }
+        .disabled(model.isScanning)
+        .accessibilityLabel("Photos to scan: \(Self.scopeTitle(model.scanLimit))")
+    }
+
+    private static func scopeTitle(_ limit: Int) -> String {
+        limit == 0 ? "Whole library" : "Latest \(limit)"
     }
 
     private var profileMenu: some View {
@@ -146,44 +184,27 @@ struct StatusView: View {
     }
 }
 
-struct ScanControls: View {
-    @Environment(AppModel.self) private var model
+/// Progress of the running scan, shown at the top of the list.
+struct ScanProgressRow: View {
+    let progress: ScanProgress
 
     var body: some View {
-        Picker("Photos to scan", selection: Binding(get: { model.scanLimit }, set: { model.setScanLimit($0) })) {
-            ForEach(AppModel.scanLimits, id: \.self) { limit in
-                Text(limit == 0 ? "Whole library" : "Latest \(limit)").tag(limit)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(progress.phase.rawValue)
+                .font(.subheadline.weight(.medium))
+            if progress.total > 0 {
+                ProgressView(value: Double(progress.done), total: Double(progress.total))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                ProgressView()
             }
         }
-        .disabled(model.isScanning)
-
-        if let progress = model.progress {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(progress.phase.rawValue)
-                    .font(.subheadline)
-                if progress.total > 0 {
-                    ProgressView(value: Double(progress.done), total: Double(progress.total))
-                    Text(detail(for: progress))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ProgressView()
-                }
-            }
-        }
-
-        if model.isScanning {
-            Button("Stop", systemImage: "stop.fill", role: .destructive) { model.stopScan() }
-        } else {
-            Button("Scan", systemImage: "sparkle.magnifyingglass") { model.startScan() }
-        }
-
-        Text("Keep CullKit open while it scans. Stopping loses nothing: the next scan continues where this one ended.")
-            .font(.caption)
-            .foregroundStyle(.secondary)
+        .padding(.vertical, 2)
     }
 
-    private func detail(for progress: ScanProgress) -> String {
+    private var detail: String {
         var text = "\(progress.done) of \(progress.total)"
         if let seconds = progress.secondsPerItem {
             let remaining = Double(progress.total - progress.done) * seconds
@@ -216,9 +237,9 @@ struct GroupRow: View {
             }
             HStack(spacing: 4) {
                 ForEach(group.photos.prefix(5)) { photo in
-                    AssetThumbnail(id: photo.id, pixels: 160)
-                        .frame(width: 54, height: 54)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                    AssetThumbnail(id: photo.id, pixels: 180)
+                        .frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
             }
             Text(group.suggestion.reason)

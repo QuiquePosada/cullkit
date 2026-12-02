@@ -31,6 +31,7 @@ struct GroupDetailView: View {
 
     private func content(_ group: PhotoGroup) -> some View {
         let selected = group.photos.filter { !excluded.contains($0.id) }
+        let ids = selected.map(\.id)
         let duplicates = selected.filter { !$0.isBestOfCluster }
 
         return ScrollView {
@@ -45,65 +46,54 @@ struct GroupDetailView: View {
                             "Remove \(duplicates.count) near-duplicate\(duplicates.count == 1 ? "" : "s"), keep the best shots",
                             systemImage: "square.on.square")
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
                     .disabled(isWorking)
                 }
 
                 Text("Tap a photo to leave it out of the decision. Touch and hold for details.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+            .padding([.horizontal, .top])
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 4)], spacing: 4) {
-                    ForEach(group.photos) { photo in
-                        PhotoCell(photo: photo, isSelected: !excluded.contains(photo.id))
-                            .onTapGesture { toggle(photo.id) }
-                            .contextMenu {
-                                Button("Details", systemImage: "info.circle") { detail = photo }
-                            }
-                    }
+            // The grid runs edge to edge and scrolls beneath the glass bars.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 3)], spacing: 3) {
+                ForEach(group.photos) { photo in
+                    PhotoCell(photo: photo, isSelected: !excluded.contains(photo.id))
+                        .onTapGesture { toggle(photo.id) }
+                        .contextMenu {
+                            Button("Details", systemImage: "info.circle") { detail = photo }
+                        }
                 }
             }
-            .padding()
+            .padding(.horizontal, 3)
         }
-        .safeAreaInset(edge: .bottom) {
-            actionBar(title: group.title, selected: selected)
+        .navigationSubtitle(Text("\(selected.count) of \(group.photos.count) selected"))
+        .toolbar {
+            // The three decisions sit in the system bottom bar. The destructive one is kept
+            // apart from the other two.
+            ToolbarItem(placement: .bottomBar) {
+                Button("Discard", role: .destructive) { discard(ids) }
+                    .disabled(ids.isEmpty || isWorking)
+            }
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                Button("Keep") { model.keep(ids) }
+                    .disabled(ids.isEmpty || isWorking)
+            }
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                Button("Notes") { notePhotos = NotePhotos(title: group.title, photos: selected) }
+                    .disabled(ids.isEmpty || isWorking)
+            }
         }
         .sheet(item: $detail) { photo in
             PhotoDetailView(photo: photo)
+                .presentationDetents([.medium, .large])
         }
         .sheet(item: $notePhotos) { note in
             NoteDraftView(title: note.title, photos: note.photos)
         }
-    }
-
-    private func actionBar(title: String, selected: [PhotoRecord]) -> some View {
-        let ids = selected.map(\.id)
-        return VStack(spacing: 8) {
-            Text("\(selected.count) selected")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 8) {
-                Button(role: .destructive) {
-                    discard(ids)
-                } label: {
-                    Label("Discard", systemImage: "trash").frame(maxWidth: .infinity)
-                }
-                Button {
-                    model.keep(ids)
-                } label: {
-                    Label("Keep", systemImage: "heart").frame(maxWidth: .infinity)
-                }
-                Button {
-                    notePhotos = NotePhotos(title: title, photos: selected)
-                } label: {
-                    Label("Notes", systemImage: "note.text").frame(maxWidth: .infinity)
-                }
-            }
-            .buttonStyle(.bordered)
-            .disabled(selected.isEmpty || isWorking)
-        }
-        .padding()
-        .background(.bar)
     }
 
     private func toggle(_ id: String) {
@@ -144,7 +134,7 @@ struct SuggestionBanner: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(suggestion.action.tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+        .background(suggestion.action.tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -166,7 +156,7 @@ struct PhotoCell: View {
             .overlay(alignment: .bottomLeading) {
                 badges
             }
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())
             .accessibilityLabel(photo.caption ?? "Photo")
             .accessibilityAddTraits(isSelected ? .isSelected : [])
