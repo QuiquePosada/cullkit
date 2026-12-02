@@ -203,7 +203,7 @@ struct FoundationModelsJudge: PhotoJudge {
         do { return try await work() } catch { throw Self.mapped(error) }
     }
 
-    /// Sorts model failures into "skip this photo" and "stop the scan".
+    /// Sorts model failures into "skip this photo", "stop the scan" and "not sure yet".
     private static func mapped(_ error: Error) -> Error {
         if error is CancellationError || error is JudgeError { return error }
         if let error = error as? LanguageModelError {
@@ -223,12 +223,12 @@ struct FoundationModelsJudge: PhotoJudge {
             case .rateLimited:
                 return JudgeError.paused("The system is limiting model requests right now. Keep the app open in the foreground and try again in a few minutes.")
             default:
-                return JudgeError.skipped(error.localizedDescription)
+                return JudgeError.unexpected(error.localizedDescription)
             }
         }
         if error is SystemLanguageModel.Error {
             return JudgeError.paused("The on-device model is not ready: \(error.localizedDescription)")
         }
-        return JudgeError.skipped(error.localizedDescription)
+        return JudgeError.unexpected(error.localizedDescription)
     }
 }

@@ -11,6 +11,7 @@ final class ScanSmokeTests: XCTestCase {
     @MainActor
     func testScanGroupNoteAndKeep() throws {
         let app = XCUIApplication()
+        app.launchEnvironment["CULLKIT_PLACEHOLDER_JUDGE"] = "1"
         app.launch()
 
         let scan = app.buttons["Scan"]

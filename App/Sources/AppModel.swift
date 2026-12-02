@@ -46,10 +46,12 @@ final class AppModel {
 
         let onDevice = FoundationModelsJudge()
         #if targetEnvironment(simulator)
-        if onDevice.availability == .ready {
-            judge = onDevice
-        } else {
+        // Simulators may report the model as available without being able to run it, so
+        // automated runs ask for the placeholder explicitly.
+        if ProcessInfo.processInfo.environment["CULLKIT_PLACEHOLDER_JUDGE"] == "1" {
             judge = PlaceholderJudge()
+        } else {
+            judge = onDevice
         }
         #else
         judge = onDevice

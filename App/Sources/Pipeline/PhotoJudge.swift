@@ -38,10 +38,13 @@ enum JudgeError: LocalizedError {
     case skipped(String)
     /// The model cannot be used right now. Stop the scan and tell the user.
     case paused(String)
+    /// A failure nobody planned for. One is treated like a skip; several in a row mean the
+    /// model itself is not working, so the scan stops and those photos are retried later.
+    case unexpected(String)
 
     var errorDescription: String? {
         switch self {
-        case .skipped(let why), .paused(let why): return why
+        case .skipped(let why), .paused(let why), .unexpected(let why): return why
         }
     }
 }

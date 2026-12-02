@@ -45,6 +45,21 @@ struct PhotoRecord: Codable, FetchableRecord, PersistableRecord, Identifiable, E
     var notedAt: Date?
 }
 
+extension PhotoRecord {
+    /// Replaces any earlier verdict with "the model could not assess this", and why.
+    mutating func setSkipped(_ why: String) {
+        caption = nil
+        topic = nil
+        kind = nil
+        lastingValue = nil
+        hasUsefulInfo = false
+        usefulInfo = nil
+        reason = nil
+        stage3Error = why
+        stage3Seconds = nil
+    }
+}
+
 enum Decision: String {
     case kept
     case discarded

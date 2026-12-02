@@ -121,7 +121,10 @@ struct StatusView: View {
             }
             modelRow
             LabeledContent("Indexed", value: "\(model.stats.total) photos")
-            LabeledContent("Analyzed", value: "\(model.stats.analyzed + model.stats.failed)")
+            LabeledContent("Analyzed", value: "\(model.stats.analyzed)")
+            if model.stats.failed > 0 {
+                LabeledContent("Model could not assess", value: "\(model.stats.failed)")
+            }
             if model.stats.waiting > 0 {
                 LabeledContent("Waiting for analysis", value: "\(model.stats.waiting)")
             }

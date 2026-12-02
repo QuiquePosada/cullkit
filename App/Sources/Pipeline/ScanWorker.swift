@@ -142,6 +142,9 @@ actor ScanWorker {
         if case .unavailable(let why) = judge.availability { throw JudgeError.paused(why) }
 
         var topicCounts = try store.topicCounts()
+        // Photos that failed for unexplained reasons, held back until the model proves it works.
+        var heldBack: [PhotoRecord] = []
+
         for (index, var record) in pending.enumerated() {
             try Task.checkCancellation()
             await report(ScanProgress(
@@ -179,21 +182,33 @@ actor ScanWorker {
                 throw CancellationError()
             } catch JudgeError.paused(let why) {
                 throw JudgeError.paused(why)
+            } catch JudgeError.unexpected(let why) {
+                record.setSkipped(why)
+                heldBack.append(record)
+                if heldBack.count >= config.unexpectedFailureLimit {
+                    // Nothing is saved for these photos, so the next scan tries them again.
+                    throw JudgeError.paused("The model failed on \(heldBack.count) photos in a row, so the scan stopped. Last error: \(why)")
+                }
+                continue
             } catch {
                 // Skipped with the reason on record; it lands in a catch-all group for manual review.
-                record.caption = nil
-                record.topic = nil
-                record.kind = nil
-                record.lastingValue = nil
-                record.hasUsefulInfo = false
-                record.usefulInfo = nil
-                record.reason = nil
-                record.stage3Error = error.localizedDescription
-                record.stage3Seconds = nil
+                record.setSkipped(error.localizedDescription)
                 summary.judgeSkipped += 1
             }
+
+            // The model answered, so earlier unexplained failures were about those photos.
+            try saveSkipped(&heldBack, summary: &summary)
             try store.save(record)
         }
+        try saveSkipped(&heldBack, summary: &summary)
+    }
+
+    private func saveSkipped(_ records: inout [PhotoRecord], summary: inout RunSummary) throws {
+        for record in records {
+            try store.save(record)
+            summary.judgeSkipped += 1
+        }
+        records.removeAll()
     }
 
     // MARK: Grouping

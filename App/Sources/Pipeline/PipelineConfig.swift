@@ -18,6 +18,8 @@ struct PipelineConfig: Sendable {
     var minimumGroupSize = 2
     /// How many existing topics the model is shown so it reuses wording.
     var knownTopicLimit = 25
+    /// This many unexplained model failures in a row stop the scan instead of marking photos.
+    var unexpectedFailureLimit = 3
 
     /// Longer edge, in pixels, of the rendition used for Vision. Screenshots need more for OCR.
     var photoEdge: CGFloat = 768

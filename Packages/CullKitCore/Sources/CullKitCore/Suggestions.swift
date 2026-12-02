@@ -69,7 +69,7 @@ public enum GroupSuggester {
         let total = members.count
         let judged = members.filter { $0.lastingValue != nil }
         guard total > 0, !judged.isEmpty else {
-            return GroupSuggestion(action: .review, reason: "Not analyzed yet.")
+            return GroupSuggestion(action: .review, reason: "The model could not assess these photos, so decide by eye.")
         }
 
         let favorites = members.filter(\.isFavorite).count
