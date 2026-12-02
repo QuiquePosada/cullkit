@@ -38,3 +38,30 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_STYLE: Automatic
+  CullKitUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - App/UITests
+    dependencies:
+      - target: CullKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.cullkit.CullKitUITests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TEST_TARGET_NAME: CullKit
+schemes:
+  CullKit:
+    build:
+      targets:
+        CullKit: all
+        CullKitUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - CullKitUITests
+    archive:
+      config: Release

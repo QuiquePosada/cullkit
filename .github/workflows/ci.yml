@@ -44,16 +44,82 @@ jobs:
           set -o pipefail
           xcodebuild build \
             -project CullKit.xcodeproj -scheme CullKit \
-            -destination 'generic/platform=iOS' -configuration Debug \
+            -destination 'generic/platform=iOS' -configuration Release \
+            -derivedDataPath build/derived \
             -skipMacroValidation -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E '(error|warning): |BUILD|^\*\*' || true
           grep -q 'BUILD SUCCEEDED' build.log
       - name: Annotate failures
         if: failure()
         run: scripts/annotate-xcodebuild.sh build.log
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/derived/Build/Products/Release-iphoneos/CullKit.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../CullKit-unsigned.ipa Payload)
+          ls -lh build/CullKit-unsigned.ipa
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: CullKit-unsigned-ipa
+          path: build/CullKit-unsigned.ipa
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log
           path: build.log
+
+  ui-smoke:
+    name: UI smoke test (simulator)
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Boot a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          for runtime in sorted(devices, reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for device in devices[runtime]:
+                  if device['name'].startswith('iPhone'):
+                      print(device['udid'])
+                      sys.exit(0)
+          ")
+          test -n "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl list devices booted
+          xcrun simctl privacy "$UDID" grant photos app.cullkit.CullKit || true
+      - name: Run UI test
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project CullKit.xcodeproj -scheme CullKit \
+            -destination "id=$UDID" \
+            -derivedDataPath build/derived -resultBundlePath build/ui.xcresult \
+            -skipMacroValidation -skipPackagePluginValidation 2>&1 | tee uitest.log \
+            | grep -E '(error|warning): |Test Case|REPORT|^(Index|Decisions|Model|Groups|Last scan|  )|TEST|BUILD|^\*\*' || true
+          grep -q 'TEST SUCCEEDED' uitest.log
+      - name: Annotate failures
+        if: failure()
+        run: scripts/annotate-xcodebuild.sh uitest.log
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/screens || true
+      - name: Upload screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-smoke
+          path: |
+            build/screens
+            uitest.log

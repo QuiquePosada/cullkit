@@ -205,6 +205,7 @@ struct GroupRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(group.title)
                     .font(.headline)
+                    .accessibilityIdentifier("group-title")
                 Spacer()
                 Text("\(group.photos.count)")
                     .font(.subheadline.monospacedDigit())
